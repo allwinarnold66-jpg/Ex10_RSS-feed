@@ -1,0 +1,95 @@
+AndroidManifest.xml: 
+<uses-permission android:name="android.permission.INTERNET"/> 
+MainActivity.java: 
+package com.example.rssfeed; 
+import androidx.appcompat.app.AppCompatActivity; 
+import android.content.Intent; 
+import android.net.Uri; 
+import android.os.Bundle; 
+import android.os.StrictMode; 
+import android.widget.ArrayAdapter; 
+import android.widget.ListView; 
+import android.widget.AdapterView; 
+import org.json.JSONArray; 
+import org.json.JSONObject; 
+import java.io.BufferedReader; 
+import java.io.InputStreamReader; 
+import java.net.HttpURLConnection; 
+import java.net.URL; 
+import java.util.ArrayList; 
+public class MainActivity extends AppCompatActivity { 
+ ListView listView; 
+ ArrayList<RepoItem> repoList = new ArrayList<>(); 
+ String githubUsername = "Keerthivaasan-VG"; // 
+ @Override 
+ protected void onCreate(Bundle savedInstanceState) { 
+ super.onCreate(savedInstanceState); 
+ setContentView(R.layout.activity_main); 
+ listView = findViewById(R.id.listView); 
+ StrictMode.ThreadPolicy policy = 
+ new StrictMode.ThreadPolicy.Builder().permitAll().build(); 
+ StrictMode.setThreadPolicy(policy); 
+ fetchRepositories(); 
+ ArrayAdapter<RepoItem> adapter = 
+ new ArrayAdapter<>(this, 
+ android.R.layout.simple_list_item_1, 
+ repoList); 
+ listView.setAdapter(adapter); 
+ listView.setOnItemClickListener((parent, view, position, id) -> { 
+ RepoItem item = repoList.get(position); 
+ Intent intent = new Intent(Intent.ACTION_VIEW); 
+ intent.setData(Uri.parse(item.getUrl())); 
+ startActivity(intent); 
+ }); 
+ } 
+ private void fetchRepositories() { 
+ try { 
+ String apiUrl = "https://api.github.com/users/" + 
+ githubUsername + "/repos"; 
+ URL url = new URL(apiUrl); 
+ HttpURLConnection connection = 
+ (HttpURLConnection) url.openConnection(); 
+ connection.setRequestMethod("GET"); 
+ BufferedReader reader = 
+ new BufferedReader( 
+ new InputStreamReader( 
+ connection.getInputStream())); 
+ StringBuilder response = new StringBuilder(); 
+ String line; 
+ while ((line = reader.readLine()) != null) { 
+ response.append(line); 
+ } 
+ reader.close(); 
+ JSONArray reposArray = 
+ new JSONArray(response.toString()); 
+ for (int i = 0; i < reposArray.length(); i++) { 
+ JSONObject repo = reposArray.getJSONObject(i); 
+ String name = repo.getString("name"); 
+ String htmlUrl = repo.getString("html_url"); 
+ repoList.add(new RepoItem(name, htmlUrl)); 
+ } 
+ } catch (Exception e) { 
+ e.printStackTrace(); 
+ } 
+ } 
+} 
+RepoItem.java: 
+package com.example.rssfeed; 
+public class RepoItem { 
+ private String name; 
+ private String url; 
+ public RepoItem(String name, String url) { 
+ this.name = name; 
+ this.url = url; 
+ } 
+ public String getName() { 
+ return name; 
+ } 
+ public String getUrl() { 
+ return url; 
+ } 
+ @Override 
+ public String toString() { 
+ return name; 
+ } 
+} 
